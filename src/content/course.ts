@@ -1,0 +1,131 @@
+/** The same eight units are taught in every language. Item ids are the keys in each language's words. */
+export type Item = { id: string; en: string };
+export type Unit = { id: string; title: string; icon: string; items: Item[] };
+
+export const UNITS: Unit[] = [
+  {
+    id: 'greetings',
+    title: 'Greetings',
+    icon: 'hand-left',
+    items: [
+      { id: 'hello', en: 'Hello' },
+      { id: 'good_morning', en: 'Good morning' },
+      { id: 'good_night', en: 'Good night' },
+      { id: 'goodbye', en: 'Goodbye' },
+      { id: 'thank_you', en: 'Thank you' },
+      { id: 'please', en: 'Please' },
+      { id: 'yes', en: 'Yes' },
+      { id: 'no', en: 'No' },
+    ],
+  },
+  {
+    id: 'meeting',
+    title: 'Meeting people',
+    icon: 'people',
+    items: [
+      { id: 'how_are_you', en: 'How are you?' },
+      { id: 'im_fine', en: "I'm fine" },
+      { id: 'whats_your_name', en: 'What is your name?' },
+      { id: 'my_name_is', en: 'My name is …' },
+      { id: 'nice_to_meet', en: 'Nice to meet you' },
+      { id: 'where_from', en: 'Where are you from?' },
+      { id: 'from_nigeria', en: 'I am from Nigeria' },
+      { id: 'welcome', en: 'Welcome' },
+    ],
+  },
+  {
+    id: 'numbers',
+    title: 'Numbers',
+    icon: 'calculator',
+    items: [
+      { id: 'one', en: 'One' },
+      { id: 'two', en: 'Two' },
+      { id: 'three', en: 'Three' },
+      { id: 'four', en: 'Four' },
+      { id: 'five', en: 'Five' },
+      { id: 'six', en: 'Six' },
+      { id: 'seven', en: 'Seven' },
+      { id: 'eight', en: 'Eight' },
+      { id: 'nine', en: 'Nine' },
+      { id: 'ten', en: 'Ten' },
+    ],
+  },
+  {
+    id: 'family',
+    title: 'Family',
+    icon: 'heart',
+    items: [
+      { id: 'mother', en: 'Mother' },
+      { id: 'father', en: 'Father' },
+      { id: 'brother', en: 'Brother' },
+      { id: 'sister', en: 'Sister' },
+      { id: 'child', en: 'Child' },
+      { id: 'grandmother', en: 'Grandmother' },
+      { id: 'friend', en: 'Friend' },
+      { id: 'family', en: 'Family' },
+    ],
+  },
+  {
+    id: 'food',
+    title: 'Food & drink',
+    icon: 'restaurant',
+    items: [
+      { id: 'water', en: 'Water' },
+      { id: 'food', en: 'Food' },
+      { id: 'rice', en: 'Rice' },
+      { id: 'bread', en: 'Bread' },
+      { id: 'meat', en: 'Meat' },
+      { id: 'fish', en: 'Fish' },
+      { id: 'fruit', en: 'Fruit' },
+      { id: 'hungry', en: "I'm hungry" },
+    ],
+  },
+  {
+    id: 'town',
+    title: 'Around town',
+    icon: 'map',
+    items: [
+      { id: 'house', en: 'House' },
+      { id: 'school', en: 'School' },
+      { id: 'market', en: 'Market' },
+      { id: 'hospital', en: 'Hospital' },
+      { id: 'road', en: 'Road' },
+      { id: 'car', en: 'Car' },
+      { id: 'money', en: 'Money' },
+      { id: 'where_is', en: 'Where is …?' },
+    ],
+  },
+  {
+    id: 'time',
+    title: 'Time',
+    icon: 'time',
+    items: [
+      { id: 'today', en: 'Today' },
+      { id: 'tomorrow', en: 'Tomorrow' },
+      { id: 'yesterday', en: 'Yesterday' },
+      { id: 'day', en: 'Day' },
+      { id: 'night', en: 'Night' },
+      { id: 'week', en: 'Week' },
+      { id: 'year', en: 'Year' },
+      { id: 'now', en: 'Now' },
+    ],
+  },
+  {
+    id: 'phrases',
+    title: 'Useful phrases',
+    icon: 'chatbubbles',
+    items: [
+      { id: 'dont_understand', en: "I don't understand" },
+      { id: 'speak_slowly', en: 'Please speak slowly' },
+      { id: 'how_much', en: 'How much is it?' },
+      { id: 'excuse_me', en: 'Excuse me' },
+      { id: 'sorry', en: "I'm sorry" },
+      { id: 'help', en: 'Help!' },
+      { id: 'i_love_you', en: 'I love you' },
+      { id: 'speak_english', en: 'Do you speak English?' },
+    ],
+  },
+];
+
+export const ALL_ITEMS: Item[] = UNITS.flatMap((u) => u.items);
+export const ITEM_BY_ID: Record<string, Item> = Object.fromEntries(ALL_ITEMS.map((i) => [i.id, i]));
