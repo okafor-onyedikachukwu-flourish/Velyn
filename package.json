@@ -36,7 +36,7 @@
     "android": "expo start --android",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
-    "check-content": "node tools/check-content.mjs"
+    "check-content": "node --experimental-strip-types --no-warnings tools/check-content.mjs"
   },
   "private": true
 }
