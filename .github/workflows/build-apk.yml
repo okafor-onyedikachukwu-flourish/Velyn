@@ -1,0 +1,80 @@
+# Builds the Velyn Android app (APK) on GitHub's servers and publishes it under Releases.
+# Starts by hand (Actions → Build APK → Run workflow) or when a version tag like v1.0.0 is pushed.
+name: Build APK
+
+on:
+  # Pushing ordinary code never starts a build.
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Reuse downloaded Android build tools between builds (the android folder only exists after prebuild).
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      # The runner already has the Android SDK; just accept its licences so Gradle can add missing parts.
+      - name: Accept Android SDK licences
+        run: |
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Create the Android project
+        run: |
+          npx expo prebuild --platform android --no-install --clean
+          # Each build gets a higher version number, so a new APK installs over the old one.
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
+
+      - name: Build the APK
+        working-directory: android
+        # Only the processor types phones use (not emulators), for a smaller, faster build.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Name the file
+        run: cp android/app/build/outputs/apk/release/app-release.apk velyn-${{ github.run_number }}.apk
+
+      - name: Publish under Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Velyn build ${{ github.run_number }}
+          make_latest: true
+          files: velyn-${{ github.run_number }}.apk
+          body: |
+            **To install on an Android phone:** tap `velyn-${{ github.run_number }}.apk` below, open the downloaded file and allow installing from your browser if Android asks.
+
+            This test build is signed with a development key. Each new Velyn build installs over the last one and keeps your progress.
+
+            Built from ${{ github.sha }}.

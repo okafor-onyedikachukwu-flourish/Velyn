@@ -17,6 +17,8 @@ export const colors = {
   faint: '#8E9B97',
   border: '#E5E8E3',
   field: '#F2F3EE',
+  warning: '#B9461A',
+  warningSoft: '#FFEDE4',
   success: '#1A8F4C',
   successSoft: '#E6F6EC',
   danger: '#D2412F',
