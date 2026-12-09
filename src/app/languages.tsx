@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { LanguageBadge } from '../components/bits';
 import { LanguageList } from '../components/LanguageList';
-import { colors, space } from '../components/theme';
+import { createStyles, space, useColors } from '../components/theme';
 import { Group, ListRow, Screen, SectionTitle } from '../components/ui';
 import { getLanguage } from '../content';
 import { chooseLanguage, langProgress } from '../lib/progress';
@@ -11,6 +11,8 @@ import { useAppState } from '../lib/store';
 
 /** Switch between the languages you're learning, or start a new one. */
 export default function Languages() {
+  const styles = useStyles();
+  const colors = useColors();
   const s = useAppState();
   const mine = s.languages.map(getLanguage).filter((l) => !!l);
 
@@ -48,6 +50,6 @@ export default function Languages() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   hint: { fontSize: 14, color: colors.muted, marginBottom: space.md },
-});
+}));

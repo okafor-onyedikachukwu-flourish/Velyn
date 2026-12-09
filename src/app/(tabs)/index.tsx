@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Alert, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Easing, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SpeakButton } from '../../components/audio';
 import { LanguageBadge, ProgressRing, StatPill, Stars } from '../../components/bits';
-import { colors, radius, space } from '../../components/theme';
+import { createStyles, radius, space, useColors } from '../../components/theme';
 import { UpdateBanner } from '../../components/UpdateBanner';
 import type { IconName } from '../../components/ui';
 import { getLanguage, LANGUAGES, proverbOfTheDay, UNITS, type Language, type Unit } from '../../content';
@@ -16,6 +16,8 @@ import { useAppState } from '../../lib/store';
 const OFFSETS = [0, 64, 0, -64];
 
 export default function Learn() {
+  const styles = useStyles();
+  const colors = useColors();
   const s = useAppState();
   const insets = useSafeAreaInsets();
   const lang = getLanguage(s.current ?? '') ?? LANGUAGES[0];
@@ -26,9 +28,25 @@ export default function Learn() {
   const statuses = UNITS.map((_, i) => unitStatus(s, lang.code, i));
   const nextIndex = statuses.findIndex((st) => st === 'ready');
   const progress = langProgress(s, lang.code);
+  const nextUnit = nextIndex >= 0 ? UNITS[nextIndex] : null;
+  const started = !!progress.units[UNITS[0].id]?.plays;
+
+  // Scroll the path so the unit to do next is in view when the screen opens.
+  const scroller = useRef<ScrollViewInstance>(null);
+  const nextY = useRef(0);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (nextY.current > 0) scroller.current?.scrollTo({ y: Math.max(0, nextY.current - 260), animated: true });
+    }, 450);
+    return () => clearTimeout(t);
+  }, [lang.code, nextIndex]);
+
+  function openNext() {
+    if (nextUnit) router.push({ pathname: '/lesson/[unit]', params: { unit: nextUnit.id } });
+  }
 
   return (
-    <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top + space.md }]}>
+    <ScrollView ref={scroller} contentContainerStyle={[styles.page, { paddingTop: insets.top + space.md }]}>
       <View style={styles.topBar}>
         <Pressable onPress={() => router.push('/languages')} style={styles.langChip} accessibilityLabel={`Learning ${lang.name}. Change language`}>
           <LanguageBadge lang={lang} size={30} />
@@ -67,20 +85,47 @@ export default function Learn() {
         </View>
       </View>
 
+      {nextUnit ? (
+        <Pressable
+          onPress={openNext}
+          accessibilityRole="button"
+          accessibilityLabel={`${started ? 'Continue' : 'Start'}: ${nextUnit.title}`}
+          style={({ pressed }) => [styles.continueCard, pressed && styles.continuePressed]}
+        >
+          <View style={styles.continueIcon}>
+            <Ionicons name={nextUnit.icon as IconName} size={26} color={colors.onColor} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.continueKicker}>{started ? 'CONTINUE' : 'START HERE'}</Text>
+            <Text style={styles.continueTitle}>{nextUnit.title}</Text>
+            <Text style={styles.continueSub}>
+              {nextUnit.items.length} words · about 3 minutes
+            </Text>
+          </View>
+          <Ionicons name="play-circle" size={40} color={colors.primary} />
+        </Pressable>
+      ) : null}
+
       {proverb ? <ProverbCard lang={lang} proverb={proverb} /> : null}
 
       <Text style={styles.pathTitle}>Your {lang.name} path</Text>
       <View style={styles.path}>
         {UNITS.map((unit, i) => (
-          <UnitNode
+          <View
             key={unit.id}
-            unit={unit}
-            index={i}
-            status={statuses[i]}
-            stars={progress.units[unit.id]?.stars ?? 0}
-            isNext={i === nextIndex}
-            offset={OFFSETS[i % OFFSETS.length]}
-          />
+            onLayout={(e) => {
+              if (i === nextIndex) nextY.current = e.nativeEvent.layout.y;
+            }}
+          >
+            <UnitNode
+              unit={unit}
+              index={i}
+              status={statuses[i]}
+              stars={progress.units[unit.id]?.stars ?? 0}
+              isNext={i === nextIndex}
+              offset={OFFSETS[i % OFFSETS.length]}
+            />
+          </View>
         ))}
         <View style={styles.trophy}>
           <Ionicons name="trophy" size={34} color={statuses.every((st) => st === 'done') ? colors.gold : colors.locked} />
@@ -94,6 +139,8 @@ export default function Learn() {
 }
 
 function ProverbCard({ lang, proverb }: { lang: Language; proverb: NonNullable<ReturnType<typeof proverbOfTheDay>> }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.proverb}>
       <View style={styles.proverbHead}>
@@ -125,6 +172,8 @@ function UnitNode({
   isNext: boolean;
   offset: number;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const [bounce] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (!isNext) return;
@@ -139,7 +188,7 @@ function UnitNode({
   }, [isNext, bounce]);
 
   const bg = status === 'done' ? colors.gold : status === 'ready' ? colors.primary : colors.locked;
-  const shadow = status === 'done' ? '#B78400' : status === 'ready' ? colors.primaryDark : '#AEB6B2';
+  const shadow = status === 'done' ? colors.shadowGold : status === 'ready' ? colors.shadowPrimary : colors.shadowLocked;
   const icon: IconName = status === 'locked' ? 'lock-closed' : (unit.icon as IconName);
 
   function open() {
@@ -165,7 +214,7 @@ function UnitNode({
         accessibilityLabel={`${unit.title}, ${status === 'locked' ? 'locked' : status === 'done' ? `${stars} stars` : 'ready'}`}
         style={({ pressed }) => [styles.node, { backgroundColor: bg, borderBottomColor: shadow }, pressed && styles.nodePressed]}
       >
-        <Ionicons name={icon} size={32} color="#FFFFFF" />
+        <Ionicons name={icon} size={32} color={colors.onColor} />
       </Pressable>
       <Text style={[styles.nodeTitle, status === 'locked' && { color: colors.faint }]}>{unit.title}</Text>
       {status === 'done' ? <Stars count={stars} size={14} /> : <Text style={styles.nodeSub}>{unit.items.length} words</Text>}
@@ -173,7 +222,7 @@ function UnitNode({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   page: { padding: space.lg, paddingBottom: 48 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginBottom: space.lg },
   langChip: {
@@ -201,6 +250,24 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     marginBottom: space.md,
   },
+  continueCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.card,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    borderBottomWidth: 5,
+    borderBottomColor: colors.shadowPrimary,
+    marginBottom: space.md,
+  },
+  continuePressed: { borderBottomWidth: 2, marginTop: 3, opacity: 0.95 },
+  continueIcon: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  continueKicker: { fontSize: 12, fontWeight: '900', color: colors.primary, letterSpacing: 1 },
+  continueTitle: { fontSize: 20, fontWeight: '900', color: colors.text },
+  continueSub: { fontSize: 13, color: colors.muted },
   goalTitle: { fontSize: 18, fontWeight: '900', color: colors.text },
   goalText: { fontSize: 15, fontWeight: '700', color: colors.accentText },
   goalHint: { fontSize: 13, color: colors.muted },
@@ -255,4 +322,4 @@ const styles = StyleSheet.create({
   },
   trophy: { alignItems: 'center', gap: 4, marginTop: space.md, paddingHorizontal: space.xl },
   trophyText: { fontSize: 14, color: colors.muted, textAlign: 'center' },
-});
+}));

@@ -3,14 +3,14 @@ import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, 
 import * as Haptics from 'expo-haptics';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
 import type { Language } from '../content';
 import { friendlyError } from '../lib/errors';
 import { hasRecording } from '../lib/progress';
 import { deleteRecording, saveRecording } from '../lib/recordings';
 import { say } from '../lib/speech';
 import { useAppState } from '../lib/store';
-import { colors, radius } from './theme';
+import { createStyles, radius, useColors } from './theme';
 
 /** Opens Android's text-to-speech settings, where more voices can be downloaded. */
 export function openVoiceSettings() {
@@ -45,6 +45,8 @@ export function SpeakButton({
   size?: number;
   tone?: 'soft' | 'solid';
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const recorded = useAppState().recordings[`${lang.code}/${itemId}`];
   async function onPress() {
     Haptics.selectionAsync().catch(() => undefined);
@@ -57,14 +59,14 @@ export function SpeakButton({
       accessibilityRole="button"
       accessibilityLabel={`Say ${text}`}
       onPress={onPress}
-      hitSlop={6}
+      hitSlop={12}
       style={({ pressed }) => [
         styles.round,
         { width: size, height: size, backgroundColor: solid ? colors.primary : colors.primarySoft },
         pressed && { transform: [{ scale: 0.92 }] },
       ]}
     >
-      <Ionicons name="volume-high" size={size * 0.48} color={solid ? '#FFFFFF' : colors.primary} />
+      <Ionicons name="volume-high" size={size * 0.48} color={solid ? colors.onColor : colors.primary} />
       {recorded ? <View style={styles.recordedDot} /> : null}
     </Pressable>
   );
@@ -75,6 +77,8 @@ export function SpeakButton({
  * Long-press to delete a recording.
  */
 export function RecordButton({ lang, itemId, size = 44 }: { lang: Language; itemId: string; size?: number }) {
+  const styles = useStyles();
+  const colors = useColors();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [recording, setRecording] = useState(false);
   const recorded = !!useAppState().recordings[`${lang.code}/${itemId}`];
@@ -154,14 +158,14 @@ export function RecordButton({ lang, itemId, size = 44 }: { lang: Language; item
         accessibilityLabel={recording ? 'Stop recording' : recorded ? 'Record again' : 'Record your voice'}
         onPress={onPress}
         onLongPress={onLongPress}
-        hitSlop={6}
+        hitSlop={12}
         style={({ pressed }) => [
           styles.round,
           { width: size, height: size, backgroundColor: recording ? colors.danger : colors.accentSoft },
           pressed && { transform: [{ scale: 0.92 }] },
         ]}
       >
-        <Ionicons name={recording ? 'stop' : 'mic'} size={size * 0.46} color={recording ? '#FFFFFF' : colors.accentText} />
+        <Ionicons name={recording ? 'stop' : 'mic'} size={size * 0.46} color={recording ? colors.onColor : colors.accentText} />
       </Pressable>
     </View>
   );
@@ -169,10 +173,11 @@ export function RecordButton({ lang, itemId, size = 44 }: { lang: Language; item
 
 /** Small hint under the record button. */
 export function RecordHint({ recorded }: { recorded: boolean }) {
+  const styles = useStyles();
   return <Text style={styles.hint}>{recorded ? 'Your voice is saved · hold the mic to delete' : 'Tap the mic to record your own voice'}</Text>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   round: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', backgroundColor: colors.dangerSoft },
   recordedDot: {
@@ -184,7 +189,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: colors.accent,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: colors.card,
   },
   hint: { fontSize: 12, color: colors.faint, textAlign: 'center' },
-});
+}));

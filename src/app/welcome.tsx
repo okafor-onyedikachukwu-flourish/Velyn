@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LanguageBadge } from '../components/bits';
 import { HeroGreetings } from '../components/HeroGreetings';
 import { LanguageList } from '../components/LanguageList';
 import { Logo } from '../components/Logo';
-import { colors, radius, space } from '../components/theme';
+import { createStyles, radius, space, useColors } from '../components/theme';
 import { Button } from '../components/ui';
 import { getLanguage, type Language } from '../content';
 import { DAILY_GOALS, finishSetup } from '../lib/progress';
@@ -15,6 +15,8 @@ type Step = 'intro' | 'language' | 'goal';
 
 /** First open only: say hello, pick a language, pick a daily goal. */
 export default function Welcome() {
+  const styles = useStyles();
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>('intro');
   const [lang, setLang] = useState<Language | null>(null);
@@ -98,6 +100,8 @@ export default function Welcome() {
 }
 
 function Header({ title, step, onBack }: { title: string; step: number; onBack: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.header}>
       <Pressable onPress={onBack} hitSlop={10} accessibilityLabel="Back" style={styles.back}>
@@ -111,7 +115,7 @@ function Header({ title, step, onBack }: { title: string; step: number; onBack: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   flex: { flex: 1, backgroundColor: colors.bg },
   page: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: space.xl, justifyContent: 'space-between' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'center' },
@@ -147,4 +151,4 @@ const styles = StyleSheet.create({
   goalTitle: { fontSize: 17, fontWeight: '800', color: colors.text },
   goalHint: { fontSize: 14, color: colors.muted },
   goalXp: { fontSize: 16, fontWeight: '800', color: colors.muted },
-});
+}));

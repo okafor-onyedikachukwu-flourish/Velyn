@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, BackHandler, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RecordButton, RecordHint, SpeakButton } from '../../components/audio';
 import { ProgressBar, Stars, TargetText } from '../../components/bits';
+import { Confetti } from '../../components/Confetti';
 import { ChoiceQuestion, MatchQuestion } from '../../components/QuizViews';
-import { colors, radius, space } from '../../components/theme';
+import { createStyles, radius, space, useColors } from '../../components/theme';
 import { Button, confirm } from '../../components/ui';
 import { getLanguage, LANGUAGES, UNITS, unitWords, type Language, type Word } from '../../content';
-import { addXp, completeUnit, hasRecording, langProgress } from '../../lib/progress';
+import { addXp, completeUnit, currentStreak, hasRecording, langProgress, todayXp } from '../../lib/progress';
 import { buildQuiz, lessonStars, lessonXp, type Question } from '../../lib/quiz';
 import { say, stopSpeaking, useHasVoice } from '../../lib/speech';
 import { getState, useAppState } from '../../lib/store';
@@ -22,6 +23,8 @@ const PRAISE = ['Nice!', 'Great job!', 'Correct!', 'You got it!', 'Brilliant!', 
 
 /** One unit: learn its words one card at a time, then a quiz, then the results. */
 export default function Lesson() {
+  const styles = useStyles();
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   const { unit: unitId } = useLocalSearchParams<{ unit: string }>();
   const s = useAppState();
@@ -106,7 +109,18 @@ export default function Lesson() {
   }
 
   if (phase === 'done' && result) {
-    return <Results result={result} unitTitle={unit.title} langName={lang.name} onAgain={startQuiz} insetsTop={insets.top} insetsBottom={insets.bottom} />;
+    return (
+      <Results
+        result={result}
+        unitTitle={unit.title}
+        langName={lang.name}
+        streak={currentStreak(s)}
+        goalMet={todayXp(s) >= s.dailyGoal}
+        onAgain={startQuiz}
+        insetsTop={insets.top}
+        insetsBottom={insets.bottom}
+      />
+    );
   }
 
   const progress = phase === 'learn' ? (card + 1) / words.length : queue.length ? (pos + (answer === null ? 0 : 1)) / queue.length : 0;
@@ -166,6 +180,7 @@ export default function Lesson() {
 
 /** One new word: big text, its meaning, a speaker and a microphone. */
 function LearnCard({ lang, word: w }: { lang: Language; word: Word }) {
+  const styles = useStyles();
   const recorded = !!useAppState().recordings[`${lang.code}/${w.itemId}`];
   return (
     <View style={styles.learnCard}>
@@ -184,6 +199,8 @@ function LearnCard({ lang, word: w }: { lang: Language; word: Word }) {
 }
 
 function Feedback({ right, slot, langRtl, pos, onNext, bottom }: { right: boolean; slot: Slot; langRtl: boolean; pos: number; onNext: () => void; bottom: number }) {
+  const styles = useStyles();
+  const colors = useColors();
   const [rise] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(rise, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
@@ -217,6 +234,8 @@ function Results({
   result,
   unitTitle,
   langName,
+  streak,
+  goalMet,
   onAgain,
   insetsTop,
   insetsBottom,
@@ -224,10 +243,14 @@ function Results({
   result: Result;
   unitTitle: string;
   langName: string;
+  streak: number;
+  goalMet: boolean;
   onAgain: () => void;
   insetsTop: number;
   insetsBottom: number;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const [pop] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.spring(pop, { toValue: 1, friction: 4, tension: 80, useNativeDriver: true }).start();
@@ -236,9 +259,10 @@ function Results({
   const title = result.stars === 3 ? 'Amazing!' : result.stars === 2 ? 'Great work!' : 'Lesson complete!';
   return (
     <View style={[styles.page, styles.results, { paddingTop: insetsTop + space.xl, paddingBottom: insetsBottom + space.lg }]}>
+      <Confetti />
       <View style={{ alignItems: 'center', gap: space.md }}>
         <Animated.View style={[styles.trophy, { transform: [{ scale: pop }] }]}>
-          <Ionicons name="trophy" size={64} color="#FFFFFF" />
+          <Ionicons name="trophy" size={64} color={colors.onColor} />
         </Animated.View>
         <Text style={styles.resultTitle}>{title}</Text>
         <Text style={styles.resultSub}>
@@ -258,6 +282,14 @@ function Results({
           <Text style={styles.resultLabel}>right first time</Text>
         </View>
       </View>
+      {goalMet && streak > 0 ? (
+        <View style={styles.streakNote}>
+          <Ionicons name="flame" size={20} color={colors.flame} />
+          <Text style={styles.streakText}>
+            {streak === 1 ? "Day 1 — your streak has started!" : `${streak} days in a row. Today's goal is done.`}
+          </Text>
+        </View>
+      ) : null}
       <Text style={styles.resultHint}>These words are now in your flashcards.</Text>
       <View style={{ gap: space.sm, alignSelf: 'stretch' }}>
         <Button title="Continue" icon="arrow-forward" onPress={() => router.back()} />
@@ -267,7 +299,7 @@ function Results({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   page: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
   body: { padding: space.lg, paddingBottom: 220, flexGrow: 1 },
@@ -304,7 +336,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: 8,
-    borderBottomColor: '#B78400',
+    borderBottomColor: colors.shadowGold,
   },
   resultTitle: { fontSize: 32, fontWeight: '900', color: colors.text },
   resultSub: { fontSize: 16, color: colors.muted, textAlign: 'center' },
@@ -313,4 +345,14 @@ const styles = StyleSheet.create({
   resultValue: { fontSize: 28, fontWeight: '900', color: colors.text },
   resultLabel: { fontSize: 13, color: colors.muted },
   resultHint: { fontSize: 14, color: colors.faint },
-});
+  streakNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accentSoft,
+  },
+  streakText: { fontSize: 15, fontWeight: '700', color: colors.accentText },
+}));

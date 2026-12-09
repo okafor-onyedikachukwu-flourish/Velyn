@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from './theme';
+import { Animated, Easing, Text, View } from 'react-native';
+import { createStyles, radius } from './theme';
 
 const GREETINGS = [
   ['Ndewo', 'Igbo'],
@@ -27,6 +27,7 @@ const FLOATERS = [
 ] as const;
 
 function Floater({ text, top, left, delay }: (typeof FLOATERS)[number]) {
+  const styles = useStyles();
   const [t] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const loop = Animated.loop(
@@ -49,6 +50,7 @@ function Floater({ text, top, left, delay }: (typeof FLOATERS)[number]) {
 
 /** "Hello" in one language after another, with more greetings drifting around it. */
 export function HeroGreetings() {
+  const styles = useStyles();
   const [index, setIndex] = useState(0);
   const [fade] = useState(() => new Animated.Value(1));
 
@@ -80,7 +82,7 @@ export function HeroGreetings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   hero: { height: 260, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   bubble: {
     minWidth: 200,
@@ -96,8 +98,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 6,
   },
-  word: { fontSize: 40, fontWeight: '900', color: '#FFFFFF' },
-  lang: { fontSize: 14, fontWeight: '700', color: '#BFEBDD', marginTop: 2, textTransform: 'uppercase', letterSpacing: 1 },
+  word: { fontSize: 40, fontWeight: '900', color: colors.onColor },
+  lang: { fontSize: 14, fontWeight: '700', color: colors.onColor, opacity: 0.75, marginTop: 2, textTransform: 'uppercase', letterSpacing: 1 },
   tail: {
     position: 'absolute',
     bottom: -10,
@@ -118,4 +120,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   floaterText: { fontSize: 14, fontWeight: '700', color: colors.accentText },
-});
+}));

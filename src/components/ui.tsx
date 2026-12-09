@@ -8,7 +8,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -18,7 +17,7 @@ import {
 import { useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from './Logo';
-import { colors, radius, space } from './theme';
+import { createStyles, radius, space, useColors, type Colors } from './theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -32,6 +31,8 @@ export function Screen({
   refreshing?: boolean;
   onRefresh?: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   // Off the tabs, nothing sits under the page, so keep its end clear of the phone's own buttons.
   const insets = useSafeAreaInsets();
   const inTabs = useSegments()[0] === '(tabs)';
@@ -58,6 +59,7 @@ export function Screen({
 }
 
 export function Brand({ subtitle }: { subtitle?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.brand}>
       <Logo size={44} />
@@ -67,11 +69,13 @@ export function Brand({ subtitle }: { subtitle?: string }) {
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
 /** A card of rows separated by thin lines. */
 export function Group({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   const items = Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.group}>
@@ -98,6 +102,8 @@ export function ListRow({
   right?: ReactNode;
   onPress?: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const content = (
     <View style={styles.row}>
       {icon ? (
@@ -131,21 +137,24 @@ export function IconButton({
   icon,
   onPress,
   label,
-  color = colors.muted,
+  color,
 }: {
   icon: IconName;
   onPress: () => void;
   label: string;
   color?: string;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} hitSlop={10} accessibilityLabel={label} style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.5 }]}>
-      <Ionicons name={icon} size={20} color={color} />
+      <Ionicons name={icon} size={20} color={color ?? colors.muted} />
     </Pressable>
   );
 }
 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.sectionRow}>
       <Text style={styles.sectionTitle}>{children}</Text>
@@ -175,18 +184,21 @@ export function Button({
   small?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const v = buttonVariants[variant];
+  const styles = useStyles();
+  const colors = useColors();
+  const v = buttonVariant(colors, variant);
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled || loading}
+      // Pressing sinks the button onto its own shadow, so a tap feels like pressing a real key.
       style={({ pressed }) => [
         styles.button,
         small && styles.buttonSmall,
-        { backgroundColor: v.bg, borderColor: v.border },
+        { backgroundColor: v.bg, borderColor: v.border, borderBottomColor: v.under },
         (disabled || loading) && { opacity: 0.5 },
-        pressed && { opacity: 0.8 },
+        pressed && styles.buttonPressed,
         style,
       ]}
     >
@@ -202,12 +214,15 @@ export function Button({
   );
 }
 
-const buttonVariants: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
-  primary: { bg: colors.primary, fg: '#FFFFFF', border: colors.primary },
-  secondary: { bg: colors.card, fg: colors.primary, border: colors.border },
-  ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
-  danger: { bg: colors.card, fg: colors.danger, border: '#F5C6C6' },
-};
+/** How each kind of button is coloured, in the current light or dark set. */
+function buttonVariant(colors: Colors, variant: ButtonVariant) {
+  return {
+    primary: { bg: colors.primary, fg: colors.onColor, border: colors.primary, under: colors.shadowPrimary },
+    secondary: { bg: colors.card, fg: colors.primary, border: colors.border, under: colors.border },
+    ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent', under: 'transparent' },
+    danger: { bg: colors.card, fg: colors.danger, border: colors.danger, under: colors.dangerSoft },
+  }[variant];
+}
 
 export function Chip({
   label,
@@ -220,6 +235,8 @@ export function Chip({
   disabled?: boolean;
   onPress?: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -227,12 +244,14 @@ export function Chip({
       accessibilityState={{ selected, disabled }}
       style={[styles.chip, selected && { backgroundColor: colors.primary, borderColor: colors.primary }, disabled && { opacity: 0.45 }]}
     >
-      <Text style={[styles.chipText, selected && { color: '#FFFFFF' }]}>{label}</Text>
+      <Text style={[styles.chipText, selected && { color: colors.onColor }]}>{label}</Text>
     </Pressable>
   );
 }
 
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'primary' | 'success' | 'warning' }) {
+  const styles = useStyles();
+  const colors = useColors();
   const t = {
     neutral: { bg: colors.border, fg: colors.muted },
     primary: { bg: colors.primarySoft, fg: colors.primaryDark },
@@ -247,6 +266,7 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neut
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -258,6 +278,8 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 /** Text box. Accepts a ref (React 19 passes it as a prop), e.g. to move to the next box. */
 export function Input(props: ComponentPropsWithRef<typeof TextInput>) {
+  const styles = useStyles();
+  const colors = useColors();
   return <TextInput placeholderTextColor={colors.faint} {...props} style={[styles.input, props.style]} />;
 }
 
@@ -274,6 +296,8 @@ export function Banner({
   text?: string;
   action?: ReactNode;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const t = {
     warning: { bg: colors.warningSoft, fg: colors.warning },
     danger: { bg: colors.dangerSoft, fg: colors.danger },
@@ -294,6 +318,8 @@ export function Banner({
 
 /** A friendly "nothing here yet" message. */
 export function EmptyState({ icon, title, text, action }: { icon: IconName; title: string; text: string; action?: ReactNode }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
@@ -307,6 +333,8 @@ export function EmptyState({ icon, title, text, action }: { icon: IconName; titl
 }
 
 export function LoadingView() {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.center}>
       <ActivityIndicator size="large" color={colors.primary} />
@@ -315,6 +343,7 @@ export function LoadingView() {
 }
 
 export function ErrorView({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const styles = useStyles();
   return (
     <View style={[styles.center, { padding: space.xl }]}>
       <Banner tone="danger" icon="cloud-offline-outline" title="Couldn't load" text={message} />
@@ -338,7 +367,7 @@ export function confirm(title: string, message: string, confirmText = 'Delete'):
   });
 }
 
-export const styles = StyleSheet.create({
+export const useStyles = createStyles((colors) => ({
   screen: { padding: space.lg, paddingBottom: 48 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   brand: { alignItems: 'center', gap: space.sm, marginTop: space.xl, marginBottom: space.xl },
@@ -357,7 +386,7 @@ export const styles = StyleSheet.create({
     borderColor: colors.border,
     overflow: 'hidden',
   },
-  divider: { height: 1, backgroundColor: '#EEF0F5', marginLeft: space.lg },
+  divider: { height: 1, backgroundColor: colors.border, marginLeft: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14, paddingHorizontal: space.lg, minHeight: 56 },
   rowIcon: {
     width: 38,
@@ -389,13 +418,15 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
-    minHeight: 54,
-    paddingVertical: 14,
+    minHeight: 56,
+    paddingVertical: 15,
     paddingHorizontal: space.lg,
     borderRadius: 16,
     borderWidth: 1.5,
+    borderBottomWidth: 4,
   },
-  buttonSmall: { minHeight: 38, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12 },
+  buttonPressed: { borderBottomWidth: 1.5, marginTop: 2.5, opacity: 0.92 },
+  buttonSmall: { minHeight: 40, paddingVertical: 9, paddingHorizontal: 14, borderRadius: 12 },
   buttonText: { fontSize: 16, fontWeight: '700' },
   buttonTextSmall: { fontSize: 14 },
   chip: {
@@ -437,4 +468,4 @@ export const styles = StyleSheet.create({
   },
   emptyTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
   emptyText: { fontSize: 15, lineHeight: 22, color: colors.muted, textAlign: 'center', marginBottom: space.md },
-});
+}));

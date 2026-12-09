@@ -2,13 +2,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import type { Language, Word } from '../content';
 import { shuffle, type Question } from '../lib/quiz';
 import { say } from '../lib/speech';
 import { SpeakButton } from './audio';
 import { TargetText } from './bits';
-import { colors, radius, space } from './theme';
+import { createStyles, radius, space, useColors } from './theme';
 
 type Mark = 'idle' | 'right' | 'wrong' | 'dim';
 
@@ -27,6 +27,8 @@ function OptionButton({
   onPress: () => void;
   compact?: boolean;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const tone =
     mark === 'right'
       ? { bg: colors.successSoft, border: colors.success, fg: colors.success }
@@ -70,6 +72,7 @@ export function ChoiceQuestion({
   lang: Language;
   onAnswer: (right: boolean) => void;
 }) {
+  const styles = useStyles();
   const [picked, setPicked] = useState<string | null>(null);
   const answerKey = q.kind === 'meaning' ? q.word.en : q.word.itemId;
 
@@ -127,6 +130,7 @@ export function ChoiceQuestion({
 
 /** Tap a word, then its meaning, until every pair is matched. Right only if there were no wrong matches. */
 export function MatchQuestion({ pairs, lang, onAnswer }: { pairs: Word[]; lang: Language; onAnswer: (right: boolean) => void }) {
+  const styles = useStyles();
   const [left] = useState(() => shuffle(pairs));
   const [right] = useState(() => shuffle(pairs));
   const [selL, setSelL] = useState<string | null>(null);
@@ -205,7 +209,7 @@ export function MatchQuestion({ pairs, lang, onAnswer }: { pairs: Word[]; lang: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   question: { gap: space.lg },
   prompt: { fontSize: 22, fontWeight: '900', color: colors.text },
   promptCard: {
@@ -224,17 +228,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    minHeight: 58,
+    minHeight: 62,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     borderRadius: radius.lg,
     borderWidth: 2,
     borderBottomWidth: 4,
   },
-  optionCompact: { minHeight: 64, paddingHorizontal: space.md },
+  optionCompact: { minHeight: 68, paddingHorizontal: space.md },
   optionText: { fontSize: 18, fontWeight: '700' },
   optionSub: { fontSize: 13, color: colors.muted, fontStyle: 'italic' },
   columns: { flexDirection: 'row', gap: space.sm },
   column: { flex: 1, gap: space.sm },
   selected: { borderRadius: radius.lg + 3, borderWidth: 3, borderColor: colors.info, margin: -3 },
-});
+}));

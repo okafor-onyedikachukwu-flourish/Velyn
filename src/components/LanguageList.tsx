@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { LANGUAGES, type Language } from '../content';
 import { LanguageBadge } from './bits';
-import { colors, radius, space } from './theme';
+import { createStyles, radius, space, useColors } from './theme';
 import { Input } from './ui';
 
 const REGIONS: Language['region'][] = ['Nigeria', 'Africa', 'Europe', 'Asia', 'Middle East', 'Americas'];
@@ -18,6 +18,8 @@ export function LanguageList({
   exclude?: string[];
   selected?: string | null;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const [query, setQuery] = useState('');
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -73,7 +75,7 @@ export function LanguageList({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   search: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -103,4 +105,4 @@ const styles = StyleSheet.create({
   name: { fontSize: 15, fontWeight: '700', color: colors.text },
   native: { fontSize: 13, color: colors.muted },
   none: { fontSize: 15, color: colors.muted, textAlign: 'center', paddingVertical: space.xl },
-});
+}));

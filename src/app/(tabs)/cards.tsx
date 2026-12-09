@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { SpeakButton } from '../../components/audio';
 import { TargetText } from '../../components/bits';
-import { colors, radius, space } from '../../components/theme';
+import { createStyles, radius, space, useColors } from '../../components/theme';
 import { Button, EmptyState, Group, Screen, SectionTitle } from '../../components/ui';
 import { getLanguage, getWord, LANGUAGES, UNITS } from '../../content';
 import { dueItemIds, langProgress, learnedItemIds } from '../../lib/progress';
@@ -13,6 +13,8 @@ const BOX_NAMES = ['New', 'Learning', 'Getting there', 'Strong', 'Mastered'];
 
 /** Flashcards: words come back just before you'd forget them. */
 export default function Cards() {
+  const styles = useStyles();
+  const colors = useColors();
   const s = useAppState();
   const lang = getLanguage(s.current ?? '') ?? LANGUAGES[0];
   const due = dueItemIds(s, lang.code);
@@ -37,7 +39,7 @@ export default function Cards() {
     <Screen>
       <View style={styles.hero}>
         <View style={styles.heroIcon}>
-          <Ionicons name={due.length ? 'albums' : 'checkmark-done'} size={30} color="#FFFFFF" />
+          <Ionicons name={due.length ? 'albums' : 'checkmark-done'} size={30} color={colors.onColor} />
         </View>
         <Text style={styles.heroNumber}>{due.length}</Text>
         <Text style={styles.heroLabel}>{due.length === 1 ? 'card to review' : 'cards to review'}</Text>
@@ -88,6 +90,7 @@ export default function Cards() {
 }
 
 function Stat({ value, label }: { value: number; label: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
@@ -96,7 +99,7 @@ function Stat({ value, label }: { value: number; label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   hero: {
     alignItems: 'center',
     padding: space.xl,
@@ -131,4 +134,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12, paddingHorizontal: space.lg },
   en: { fontSize: 14, color: colors.muted },
   box: { color: colors.primary, fontWeight: '700' },
-});
+}));

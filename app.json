@@ -6,7 +6,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.velyn.app"
@@ -14,7 +14,7 @@
     "android": {
       "package": "com.velyn.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0E7C66",
+        "backgroundColor": "#7C3AED",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -34,7 +34,12 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
-          "backgroundColor": "#F7F6F1"
+          "backgroundColor": "#FAF7FF",
+          "dark": {
+            "backgroundColor": "#140F1F",
+            "image": "./assets/splash-icon.png",
+            "imageWidth": 160
+          }
         }
       ],
       [

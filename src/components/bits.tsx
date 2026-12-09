@@ -3,12 +3,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import type { Language, Word } from '../content';
-import { colors, radius, space } from './theme';
+import { createStyles, radius, space, useColors } from './theme';
 
-const BADGE_COLORS = ['#0E7C66', '#E0663A', '#2563EB', '#9333EA', '#C2410C', '#0F766E', '#BE185D', '#4D7C0F', '#B45309', '#1D4ED8'];
+/** Each language gets one of these, picked from its code, so it always looks the same. */
+const BADGE_COLORS = ['#7C3AED', '#FF7A1A', '#2563EB', '#DB2777', '#059669', '#D97706', '#9333EA', '#0891B2', '#E11D48', '#4F46E5'];
 
 /** A coloured tile with the language code, used instead of flags (a language isn't a country). */
 export function LanguageBadge({ lang, size = 40 }: { lang: Language; size?: number }) {
+  const styles = useStyles();
   let hash = 0;
   for (const ch of lang.code) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   return (
@@ -32,6 +34,7 @@ export function TargetText({
   align?: 'center' | 'left';
   style?: StyleProp<TextStyle>;
 }) {
+  const colors = useColors();
   return (
     <View style={{ alignItems: align === 'center' ? 'center' : 'flex-start', gap: 2 }}>
       <Text
@@ -51,13 +54,15 @@ export function TargetText({
 }
 
 /** A ring that fills up as today's XP gets closer to the daily goal. */
-export function ProgressRing({ value, size = 64, stroke = 8, color = colors.gold, children }: {
+export function ProgressRing({ value, size = 64, stroke = 8, color, children }: {
   value: number;
   size?: number;
   stroke?: number;
   color?: string;
   children?: React.ReactNode;
 }) {
+  const colors = useColors();
+  const ringColor = color ?? colors.gold;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value));
@@ -69,7 +74,7 @@ export function ProgressRing({ value, size = 64, stroke = 8, color = colors.gold
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={color}
+          stroke={ringColor}
           strokeWidth={stroke}
           fill="none"
           strokeDasharray={`${c} ${c}`}
@@ -85,6 +90,7 @@ export function ProgressRing({ value, size = 64, stroke = 8, color = colors.gold
 }
 
 export function Stars({ count, size = 16 }: { count: number; size?: number }) {
+  const colors = useColors();
   return (
     <View style={{ flexDirection: 'row', gap: 2 }}>
       {[1, 2, 3].map((i) => (
@@ -96,6 +102,7 @@ export function Stars({ count, size = 16 }: { count: number; size?: number }) {
 
 /** Streak flame or XP gem with a number, for headers. */
 export function StatPill({ icon, value, color, onPress }: { icon: 'flame' | 'diamond'; value: number; color: string; onPress?: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} style={styles.pill} accessibilityLabel={`${value} ${icon === 'flame' ? 'day streak' : 'XP'}`}>
       <Ionicons name={icon} size={18} color={color} />
@@ -104,15 +111,17 @@ export function StatPill({ icon, value, color, onPress }: { icon: 'flame' | 'dia
   );
 }
 
-export function ProgressBar({ value, color = colors.primary }: { value: number; color?: string }) {
+export function ProgressBar({ value, color }: { value: number; color?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.track}>
-      <View style={[styles.fill, { width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`, backgroundColor: color }]} />
+      <View style={[styles.fill, { width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`, backgroundColor: color ?? colors.primary }]} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   badge: { alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontWeight: '900', letterSpacing: 0.5 },
   pill: {
@@ -129,4 +138,4 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 15, fontWeight: '800' },
   track: { flex: 1, height: 14, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
-});
+}));

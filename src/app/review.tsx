@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SpeakButton } from '../components/audio';
 import { ProgressBar, TargetText } from '../components/bits';
-import { colors, radius, space } from '../components/theme';
+import { createStyles, radius, space, useColors } from '../components/theme';
 import { Button } from '../components/ui';
 import { getLanguage, getWord, LANGUAGES } from '../content';
 import { addXp, dueItemIds, learnedItemIds, reviewCard } from '../lib/progress';
@@ -20,6 +20,8 @@ type Slot = { id: string; again: boolean };
 
 /** A flashcard session: due cards, or (in practice mode) any learned words. */
 export default function Review() {
+  const styles = useStyles();
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [code] = useState(() => getState().current ?? LANGUAGES[0].code);
@@ -69,7 +71,7 @@ export default function Review() {
     return (
       <View style={[styles.page, styles.center, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.lg }]}>
         <View style={styles.doneIcon}>
-          <Ionicons name={queue.length ? 'checkmark-done' : 'cafe'} size={52} color="#FFFFFF" />
+          <Ionicons name={queue.length ? 'checkmark-done' : 'cafe'} size={52} color={colors.onColor} />
         </View>
         <Text style={styles.doneTitle}>{queue.length ? 'Cards done!' : 'Nothing to review'}</Text>
         <Text style={styles.doneText}>
@@ -128,7 +130,7 @@ export default function Review() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   page: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: space.lg },
   center: { alignItems: 'center', justifyContent: 'center', gap: space.md },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
@@ -152,7 +154,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 6,
     backfaceVisibility: 'hidden',
   },
-  cardBack: { backgroundColor: colors.primarySoft, borderColor: '#BFE3D8' },
+  cardBack: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   side: { position: 'absolute', top: space.lg, fontSize: 12, fontWeight: '900', color: colors.faint, letterSpacing: 1, textTransform: 'uppercase' },
   english: { fontSize: 32, fontWeight: '800', color: colors.text, textAlign: 'center' },
   buttons: { flexDirection: 'row', gap: space.sm },
@@ -167,4 +169,4 @@ const styles = StyleSheet.create({
   },
   doneTitle: { fontSize: 30, fontWeight: '900', color: colors.text },
   doneText: { fontSize: 16, color: colors.muted, textAlign: 'center', marginBottom: space.lg },
-});
+}));

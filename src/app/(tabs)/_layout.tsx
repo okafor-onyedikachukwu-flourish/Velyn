@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router/tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../../components/theme';
+import { useColors } from '../../components/theme';
 import { dueItemIds } from '../../lib/progress';
 import { useAppState } from '../../lib/store';
 
 export default function TabsLayout() {
+  const colors = useColors();
   // Room for the phone's own buttons or gesture bar under the tabs (the app draws edge to edge).
   const insets = useSafeAreaInsets();
   const s = useAppState();

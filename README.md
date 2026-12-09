@@ -13,6 +13,7 @@ From Igbo, Yoruba, Hausa and Pidgin to Swahili, French, Arabic, Japanese and Hai
 - **Audio**: Velyn uses the phone's text-to-speech voice when there is one. For languages without a voice (often Igbo, Yoruba and Hausa), you can **record your own voice** for any word. A native speaker can help!
 - **Many languages at once**: each keeps its own progress.
 - **Updates in the app**: Velyn checks this repo's Releases and offers new builds.
+- **Dark mode**: follows your phone's setting.
 - Works fully offline.
 
 ## Get the APK (from your phone)

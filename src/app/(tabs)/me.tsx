@@ -3,10 +3,10 @@ import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { openVoiceSettings } from '../../components/audio';
 import { LanguageBadge } from '../../components/bits';
-import { colors, radius, space } from '../../components/theme';
+import { createStyles, radius, space, useColors } from '../../components/theme';
 import { Banner, Button, Chip, Group, ListRow, Screen, SectionTitle } from '../../components/ui';
 import { getLanguage, LANGUAGES } from '../../content';
 import { weekday } from '../../lib/dates';
@@ -19,6 +19,8 @@ import { checkForUpdate, downloadAndInstall } from '../../lib/updates';
 const REPO = 'https://github.com/okafor-onyedikachukwu-flourish/velyn';
 
 export default function Me() {
+  const styles = useStyles();
+  const colors = useColors();
   const s = useAppState();
   const lang = getLanguage(s.current ?? '') ?? LANGUAGES[0];
   const hasVoice = useHasVoice(lang);
@@ -129,6 +131,7 @@ export default function Me() {
 }
 
 function Tile({ icon, color, value, label }: { icon: 'flame' | 'trophy' | 'diamond' | 'book'; color: string; value: number; label: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.tile}>
       <Ionicons name={icon} size={22} color={color} />
@@ -138,7 +141,7 @@ function Tile({ icon, color, value, label }: { icon: 'flame' | 'trophy' | 'diamo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tile: {
     flexBasis: '47%',
@@ -168,4 +171,4 @@ const styles = StyleSheet.create({
   bar: { width: '100%', borderRadius: 8 },
   barLabel: { fontSize: 11, color: colors.faint, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-});
+}));

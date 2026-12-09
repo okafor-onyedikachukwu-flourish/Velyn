@@ -1,15 +1,22 @@
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { colors } from '../components/theme';
+import { useColors } from '../components/theme';
 import { ErrorView } from '../components/ui';
 import { friendlyError } from '../lib/errors';
 import { useAppState } from '../lib/store';
 
 export default function RootLayout() {
+  const colors = useColors();
+  // Keep the screen behind the app the same colour, so no white flash shows in dark mode.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.bg).catch(() => undefined);
+  }, [colors]);
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <RootNavigator />
     </SafeAreaProvider>
   );
@@ -21,6 +28,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 function RootNavigator() {
+  const colors = useColors();
   const ready = useAppState().setUpDone;
   return (
     <Stack
