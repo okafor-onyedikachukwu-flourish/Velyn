@@ -7,9 +7,10 @@ import { Alert, Text, View } from 'react-native';
 import { openVoiceSettings } from '../../components/audio';
 import { LanguageBadge } from '../../components/bits';
 import { createStyles, radius, space, useColors } from '../../components/theme';
-import { Banner, Button, Chip, Group, ListRow, Screen, SectionTitle } from '../../components/ui';
+import { Banner, Button, Chip, confirm, Group, ListRow, Screen, SectionTitle } from '../../components/ui';
 import { getLanguage, LANGUAGES } from '../../content';
 import { weekday } from '../../lib/dates';
+import { restoreBackup, saveBackup } from '../../lib/backup';
 import { friendlyError } from '../../lib/errors';
 import { currentStreak, DAILY_GOALS, learnedItemIds, recentXp, setDailyGoal, totalXp } from '../../lib/progress';
 import { useHasVoice } from '../../lib/speech';
@@ -29,6 +30,37 @@ export default function Me() {
   const words = s.languages.reduce((n, code) => n + learnedItemIds(s, code).length, 0);
   const recordings = Object.keys(s.recordings).filter((k) => k.startsWith(`${lang.code}/`)).length;
   const [checking, setChecking] = useState(false);
+  const [busy, setBusy] = useState<'save' | 'restore' | null>(null);
+
+  async function backUp() {
+    setBusy('save');
+    try {
+      const { shared, name } = await saveBackup();
+      if (!shared) Alert.alert('Backup saved', `Your progress was saved as ${name} in the app's files.`);
+    } catch (e) {
+      Alert.alert("Couldn't save the backup", friendlyError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function restore() {
+    if (!(await confirm('Restore a backup?', 'Your progress on this phone will be replaced by whatever is in the backup file. Your voice recordings are kept.', 'Choose file'))) return;
+    setBusy('restore');
+    try {
+      const done = await restoreBackup();
+      if (done) {
+        Alert.alert(
+          'Progress restored',
+          `Your backup${done.savedOn ? ` from ${done.savedOn}` : ''} is back${done.languages ? `, with ${done.languages} language${done.languages === 1 ? '' : 's'}` : ''}.`,
+        );
+      }
+    } catch (e) {
+      Alert.alert("Couldn't restore", friendlyError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   function suggestFix() {
     const title = `Fix in ${lang.name}: `;
@@ -108,6 +140,23 @@ export default function Me() {
         action={<Button small variant="secondary" icon="settings-outline" title="Voice settings" onPress={openVoiceSettings} />}
       />
 
+      <SectionTitle>Backup</SectionTitle>
+      <Group>
+        <ListRow
+          icon="save-outline"
+          title={busy === 'save' ? 'Saving…' : 'Save a backup'}
+          subtitle="Keep your streak, XP and flashcards in a file"
+          onPress={busy ? undefined : backUp}
+        />
+        <ListRow
+          icon="download-outline"
+          title={busy === 'restore' ? 'Restoring…' : 'Restore from a backup'}
+          subtitle="Put a saved backup back on this phone"
+          onPress={busy ? undefined : restore}
+        />
+      </Group>
+      <Text style={styles.note}>Velyn has no account, so a backup is how your progress moves to a new phone. Voice recordings stay on this phone.</Text>
+
       <SectionTitle>About</SectionTitle>
       <Banner
         tone="warning"
@@ -171,4 +220,5 @@ const useStyles = createStyles((colors) => ({
   bar: { width: '100%', borderRadius: 8 },
   barLabel: { fontSize: 11, color: colors.faint, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  note: { fontSize: 13, color: colors.faint, marginTop: space.sm, lineHeight: 18 },
 }));

@@ -69,6 +69,15 @@ export function update(change: (s: AppState) => AppState) {
   listeners.forEach((l) => l());
 }
 
+/**
+ * Puts a restored backup in place of everything on the phone.
+ * Unknown or missing fields fall back to the defaults, so an older backup still opens.
+ * Recordings are not in a backup, so the ones on this phone are kept.
+ */
+export function replaceState(restored: Partial<AppState>) {
+  update((s) => ({ ...INITIAL, ...restored, recordings: s.recordings }));
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {

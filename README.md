@@ -14,6 +14,7 @@ From Igbo, Yoruba, Hausa and Pidgin to Swahili, French, Arabic, Japanese and Hai
 - **Many languages at once**: each keeps its own progress.
 - **Updates in the app**: Velyn checks this repo's Releases and offers new builds.
 - **Dark mode**: follows your phone's setting.
+- **Backup**: no account needed — save your progress to a file and restore it on a new phone.
 - Works fully offline.
 
 ## Get the APK (from your phone)
