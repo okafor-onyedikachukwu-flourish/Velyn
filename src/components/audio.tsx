@@ -22,8 +22,8 @@ export function openVoiceSettings() {
 
 export function noVoiceMessage(lang: Language) {
   Alert.alert(
-    `No ${lang.name} voice yet`,
-    `This phone has no ${lang.name} voice. Tap the microphone to record how the word is said (ask a speaker you know!), or add a voice in your phone's text-to-speech settings.`,
+    `Can't say this in ${lang.name}`,
+    `This phone has no working ${lang.name} voice. Tap the microphone to record how the word is said (ask a speaker you know!), or look for a ${lang.name} voice in your phone's text-to-speech settings.`,
     [
       { text: 'Voice settings', onPress: openVoiceSettings },
       { text: 'OK', style: 'cancel' },

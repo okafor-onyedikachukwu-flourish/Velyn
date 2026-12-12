@@ -38,7 +38,8 @@ export default function Review() {
   const [xp, setXp] = useState(0);
   const [flip] = useState(() => new Animated.Value(0));
 
-  useEffect(() => () => stopSpeaking(), []);
+  // Leaving the screen should silence whatever is being said.
+  useEffect(() => () => void stopSpeaking(), []);
 
   const done = pos >= queue.length;
   const slot = queue[pos];

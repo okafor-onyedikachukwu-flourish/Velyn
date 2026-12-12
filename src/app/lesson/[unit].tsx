@@ -49,7 +49,8 @@ export default function Lesson() {
     say(lang, w.text, w.itemId).catch(() => undefined);
   }, [phase, card, words, lang]);
 
-  useEffect(() => () => stopSpeaking(), []);
+  // Leaving the screen should silence whatever is being said.
+  useEffect(() => () => void stopSpeaking(), []);
 
   // Android's back button asks before leaving a lesson halfway.
   useEffect(() => {
